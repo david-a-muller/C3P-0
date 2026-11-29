@@ -134,7 +134,7 @@ details.theory summary{font-weight:650;cursor:pointer}
 <main>
   <section class="card" id="secComb">
     <h2>Noise-normalized CTF — what each reconstruction recovers from all pixels</h2>
-    <p class="sub">NN-CTF η(<span class="v">Q</span><sub>p</sub>) = |Σ w T| / √(N Σ|w|²), summed over the N pixels in the bright-field disk with pixel weights w. The noise model applies to tcBF and acBF: with a flat NPS (as in Ma <i>et al.</i>) every weighted pixel adds noise at each Q<sub>p</sub>; a vBF mask keeps each pixel's image only inside its sideband disks (single + double sideband) or only where one sideband is present, so only those pixels add noise at that Q<sub>p</sub>. With the single-sideband mask acBF is identical to SSB. BF, ABF and iCoM/DPC integrate detector signals and SSB is always restricted to the double-overlap lunes, so the switch does not change them. A shot-noise-limited image at fixed dose has SNR ∝ η. The ideal Zernike phase plate in TEM has η = 2, so DQE = η²/4 is the dose efficiency relative to that ideal.</p>
+    <p class="sub">NN-CTF η(<span class="v">Q</span><sub>p</sub>) = |Σ w T| / √(N Σ|w|²), summed over the N pixels in the bright-field disk with pixel weights w. The noise model applies to tcBF and acBF: with a flat NPS (as in Ma <i>et al.</i>) every weighted pixel adds noise at each Q<sub>p</sub>; a vBF mask keeps each pixel's image only inside its sideband disks (single + double sideband) or only where one sideband is present, so only those pixels add noise at that Q<sub>p</sub>. With the single-sideband mask acBF is identical to SSB. BF, ABF and iDPC integrate detector signals and SSB is always restricted to the double-overlap lunes, so the switch does not change them. A shot-noise-limited image at fixed dose has SNR ∝ η. The ideal Zernike phase plate in TEM has η = 2, so DQE = η²/4 is the dose efficiency relative to that ideal.</p>
     <div class="ctl">
       <label>K-sampling <select id="M"><option value="16">16</option><option value="24">24</option><option value="32" selected>32</option><option value="48">48</option><option value="64">64</option><option value="128">128</option><option value="192">192</option><option value="256">256</option></select> px / K<sub>max</sub></label>
       <label id="bfCtl">BF detector radius β <input type="number" id="bfR" value="0.3" step="0.05" min="0.02" max="1"> K<sub>max</sub></label>
@@ -165,7 +165,7 @@ details.theory summary{font-weight:650;cursor:pointer}
         <option value="pm" selected>acBF (phase-matched)</option>
         <option value="ssb">SSB (double-overlap lunes)</option>
         <option value="tc">Tilt-corrected BF (tcBF)</option>
-        <option value="com">iCoM / DPC</option>
+        <option value="com">iDPC</option>
         <option value="bfRe">BF, signed</option>
         <option value="bf">BF, magnitude</option>
         <option value="abf">ABF (annular)</option>
@@ -238,11 +238,11 @@ details.theory summary{font-weight:650;cursor:pointer}
       <li><b>Flat NPS</b> (default, as in Ma <i>et al.</i>): each pixel's vBF image carries white Poisson noise at every <b>Q</b><sub>p</sub>, so Σ|w|² runs over every pixel with a nonzero weight.</li>
       <li><b>vBF mask, single + double sideband</b>: each pixel's image is first Fourier-masked to its two sideband disks, so at a given <b>Q</b><sub>p</sub> only the N<sub>s</sub> pixels in the double/triple-overlap support contribute noise, and Σ|w|² runs over that support only.</li>
       <li><b>vBF mask, single sideband only</b>: each pixel's image keeps only the regions where one sideband disk is present. In detector space these are exactly the double-overlap lunes, so acBF with this mask <i>is</i> SSB, and tcBF becomes SSB-masked tcBF whose peaks touch the SSB curve. The single + double mask above is the same as keeping the double- and triple-overlap regions in detector space: the two spaces are slices of one 4D support, with single sideband ↔ double overlap and double sideband ↔ triple overlap.</li>
-      <li>The switch applies to tcBF and acBF, which are built from individual pixel images. BF, ABF and iCoM/DPC integrate detector signals (a detector cannot mask by <b>Q</b><sub>p</sub>), so they always use the unfiltered form. SSB is always restricted to the double-overlap lunes.</li>
+      <li>The switch applies to tcBF and acBF, which are built from individual pixel images. BF, ABF and iDPC integrate detector signals (a detector cannot mask by <b>Q</b><sub>p</sub>), so they always use the unfiltered form. SSB is always restricted to the double-overlap lunes.</li>
     </ul>
     <p>Weights:</p>
     <ul>
-      <li>BF: w = 1 for the vBF pixels inside a detector of radius β, |<b>K</b><sub>f</sub>| ≤ β, giving |Σ T|/√(N N<sub>β</sub>). As β → K<sub>max</sub> the BF phase contrast vanishes, as reciprocity requires (a BF detector the size of the probe aperture has no first-order phase contrast). ABF: w = 1 on the annulus from the inner edge to K<sub>max</sub>. iCoM/DPC: w = <b>K</b><sub>f</sub>·<b>Q̂</b><sub>p</sub>.</li>
+      <li>BF: w = 1 for the vBF pixels inside a detector of radius β, |<b>K</b><sub>f</sub>| ≤ β, giving |Σ T|/√(N N<sub>β</sub>). As β → K<sub>max</sub> the BF phase contrast vanishes, as reciprocity requires (a BF detector the size of the probe aperture has no first-order phase contrast). ABF: w = 1 on the annulus from the inner edge to K<sub>max</sub>. iDPC: w = <b>K</b><sub>f</sub>·<b>Q̂</b><sub>p</sub>.</li>
       <li>tcBF: w = exp[−i∇χ(<b>K</b><sub>f</sub>)·<b>Q</b><sub>p</sub>], which removes each pixel's shift but not its residual CTF.</li>
       <li>SSB: w = exp[−i arg T] on the N<sub>d</sub> pixels in the double-overlap lunes only (one sideband present, triple overlap excluded), giving Σ<sub>d</sub>|T|/√(N N<sub>d</sub>). This is the aberration-corrected single-sideband method of Rodenburg, McCallum and Nellist, which works on G(<b>K</b><sub>f</sub>, <b>Q</b><sub>p</sub>) in detector space.</li>
       <li>acBF: w = exp[−i arg T], unit modulus, giving Σ|T|/N with a flat NPS, or Σ|T|/√(N N<sub>s</sub>) with support filtering. Each pixel's shift and residual CTF are both corrected before summing.</li>
@@ -682,7 +682,7 @@ async function computeCombined(){
     if(qj===0&&qi<=0) continue; const q=qj*Sq+qi+Lq;
     const B=Math.hypot(bR[q],bI[q]), Ab=Math.hypot(aR[q],aI[q]), Tc=Math.hypot(tR[q],tI[q]), Cm=Math.hypot(cR[q],cI[q]);
     // flat NPS: every pixel with nonzero weight adds white noise at all Q (unit-modulus acBF weights on all N pixels)
-    // BF, ABF, iCoM integrate detector signals and SSB works on the double-overlap lunes of G(K,Q): neither depends on the noise model
+    // BF, ABF, iDPC integrate detector signals and SSB works on the double-overlap lunes of G(K,Q): neither depends on the noise model
     const ssb=dv(sD[q],Math.sqrt(NK*nD[q]));
     const flat={bf:B/nBF, bfRe:bR[q]/nBF, abf:Ab/nABF, tc:Tc/NK, com:Cm/nCOM, pm:sA[q]/NK, sl:Qes[q]*nL[q]/NK, ssb};
     // support-filtered: each pixel's image is masked to its sideband disks, so only pixels in the overlap support add noise
@@ -705,8 +705,8 @@ const CURVES=[
   {key:"sl",  name:"Self-luminous limit", color:"#52514e", dash:[0.5,3.5], lw:2.2, on:true},
   {key:"ssb", name:"SSB", color:"#c2410c", dash:[7,3], on:true},
   {key:"tc",  name:"tcBF", color:"#1baf7a", dash:[], on:true},
-  {key:"com", name:"iCoM / DPC", color:"#eda100", dash:[], on:true},
-  {key:"bfRe",name:"BF (signed)", color:"#6250d6", dash:[], on:true},
+  {key:"com", name:"iDPC", color:"#eda100", dash:[], on:true},
+  {key:"bfRe",name:"BF (signed)", color:"#6250d6", dash:[], on:false},
   {key:"bf",  name:"BF |·|", color:"#eb6834", dash:[2,3], on:false},
   {key:"abf", name:"ABF", color:"#e87ba4", dash:[], on:false},
 ];
@@ -771,7 +771,7 @@ function drawCombined(){
   let vm=0; for(const v of arr) vm=Math.max(vm,Math.abs(v));
   const signed = key==="bfRe", vmax = $("cscale").value==="fixed"? 2 : (vm>1e-9? vm: 1);
   const mode = signed? "re":"abs", img=toCanvas(arr,null,C.Sq,mode,vmax);
-  const name = {sl:"self-luminous limit",ssb:"SSB",pm:"acBF",tc:"tcBF",com:"iCoM / DPC",bfRe:"BF (signed)",bf:"BF |ΣT|/N",abf:"ABF"}[key];
+  const name = {sl:"self-luminous limit",ssb:"SSB",pm:"acBF",tc:"tcBF",com:"iDPC",bfRe:"BF (signed)",bf:"BF |ΣT|/N",abf:"ABF"}[key];
   const E=C.Lq/C.M, circles = $("ovl").checked? [{x:0,y:0,r:1,dash:[4,3],lw:0.9},{x:0,y:0,r:2,dash:[4,3],lw:0.9}] : [];
   S.map = panelFig([{img,title:"NN-CTF η(Q_p): "+curveName({key},name),circles,smooth:true}],{P:Math.max(220,+$("P").value+70),cols:1,E,U,ovc:"rgba(0,0,0,0.5)",ovt:"#222",labels:false,xlab:"Q_{p,x}",ylab:"Q_{p,y}",cbar:{mode,vmax,label:signed?"η (signed)":"η"}});
   drawFig(S.map,$("cvMap"),window.devicePixelRatio||1);
@@ -859,7 +859,7 @@ $("csv").addEventListener("click",()=>{ if(!S.prof) return; const U=unitInfo(S.O
   const dv=dqeVal(S.prof);
   S.prof.x.forEach((q,i)=>lines.push([ (q*U.f).toPrecision(5), ...CURVES.map(c=>S.prof.y[c.key][i].toPrecision(5)), ...CURVES.filter(c=>c.key!=="bfRe").map(c=>dv(c,i).toPrecision(5))].join(",")));
   const txt=lines.join("\n"), ta=document.createElement("textarea"); ta.value=txt; let cb, db; cb=mkBtn("Copy CSV",()=>copyText(txt,cb)); db=mkBtn("Download CSV",()=>saveFile("ptycho_ctf_profiles.csv",txt,db),true);
-  openModal("Profiles as CSV","Noise model: "+$("noise").selectedOptions[0].textContent+". Columns: eta_* = noise-normalized transfer, dqe_* = eta²/4. Keys: pm acBF, ssb SSB, sl self-luminous limit, tc tcBF, com iCoM, bfRe BF signed, bf BF magnitude, abf ABF.",ta,[db,cb]); });
+  openModal("Profiles as CSV","Noise model: "+$("noise").selectedOptions[0].textContent+". Columns: eta_* = noise-normalized transfer, dqe_* = eta²/4. Keys: pm acBF, ssb SSB, sl self-luminous limit, tc tcBF, com iDPC, bfRe BF signed, bf BF magnitude, abf ABF.",ta,[db,cb]); });
 
 
 // ---------------------------------------------------------------- PDF (vector; Helvetica + Symbol base-14 fonts)
