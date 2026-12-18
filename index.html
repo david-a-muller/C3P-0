@@ -137,9 +137,10 @@ details.theory summary{font-weight:650;cursor:pointer}
     <p class="sub">NN-CTF η(<span class="v">Q</span><sub>p</sub>) = |Σ w T| / √(N Σ|w|²), summed over the N pixels in the bright-field disk with pixel weights w. The noise model applies to tcBF and acBF: with a flat NPS (as in Ma <i>et al.</i>) every weighted pixel adds noise at each Q<sub>p</sub>; a vBF mask keeps each pixel's image only inside its sideband disks (single + double sideband) or only where one sideband is present, so only those pixels add noise at that Q<sub>p</sub>. With the single-sideband mask acBF is identical to SSB. BF, ABF and iDPC integrate detector signals and SSB is always restricted to the double-overlap lunes, so the switch does not change them. A shot-noise-limited image at fixed dose has SNR ∝ η. The ideal Zernike phase plate in TEM has η = 2, so DQE = η²/4 is the dose efficiency relative to that ideal.</p>
     <div class="ctl">
       <label>K-sampling <select id="M"><option value="16">16</option><option value="24">24</option><option value="32" selected>32</option><option value="48">48</option><option value="64">64</option><option value="128">128</option><option value="192">192</option><option value="256">256</option></select> px / K<sub>max</sub></label>
+      <span class="hint" id="estM"></span>
       <label id="bfCtl">BF detector radius β <input type="number" id="bfR" value="0.3" step="0.05" min="0.02" max="1"> K<sub>max</sub></label>
       <label id="abfCtl">ABF inner edge <input type="number" id="inner" value="0.5" step="0.05" min="0" max="0.95"> K<sub>max</sub></label>
-      <label>Noise model / vBF mask <select id="noise"><option value="flat" selected>None: flat NPS (unfiltered pixel images)</option><option value="filt">vBF mask: single + double sideband</option><option value="ss">vBF mask: single sideband only (acBF = SSB)</option></select></label>
+      <label>vBF Noise Mask <select id="noise"><option value="flat" selected>None: flat NPS (unfiltered pixel images)</option><option value="filt">vBF mask: single + double sideband</option><option value="ss">vBF mask: single sideband only (acBF = SSB)</option></select></label>
       <label>Profile <select id="prof"><option value="line">along line</option><option value="radial" selected>radial average</option></select></label>
       <label>line angle <input class="ang" type="number" id="pang" value="0" step="15">°</label>
     </div>
@@ -233,7 +234,7 @@ details.theory summary{font-weight:650;cursor:pointer}
     </ul>
     <p><b>Aberration function</b> (θ = λ|<b>K</b>|, φ its azimuth):</p>
     <span class="eq">χ = (2π/λ) [ ½C1θ² + ½A1θ²cos 2(φ−φ<sub>A1</sub>) + ⅓B2θ³cos(φ−φ<sub>B2</sub>) + ⅓A2θ³cos 3(φ−φ<sub>A2</sub>) + ¼C3θ⁴ + ¼A3θ⁴cos 4(φ−φ<sub>A3</sub>) + ⅙C5θ⁶ ]</span>
-    <p><b>Combined transfer.</b> For pixel weights w(<b>K</b><sub>f</sub>, <b>Q</b><sub>p</sub>), with all bright-field pixels receiving the same Poisson dose, η = |Σ w T| / √(N Σ|w|²). The reconstructions differ only in their weights. Two noise models are offered:</p>
+    <p><b>Combined transfer.</b> For pixel weights w(<b>K</b><sub>f</sub>, <b>Q</b><sub>p</sub>), with all bright-field pixels receiving the same Poisson dose, η = |Σ w T| / √(N Σ|w|²). The reconstructions differ only in their weights. Three noise settings are offered (the <i>vBF Noise Mask</i> menu):</p>
     <ul>
       <li><b>Flat NPS</b> (default, as in Ma <i>et al.</i>): each pixel's vBF image carries white Poisson noise at every <b>Q</b><sub>p</sub>, so Σ|w|² runs over every pixel with a nonzero weight.</li>
       <li><b>vBF mask, single + double sideband</b>: each pixel's image is first Fourier-masked to its two sideband disks, so at a given <b>Q</b><sub>p</sub> only the N<sub>s</sub> pixels in the double/triple-overlap support contribute noise, and Σ|w|² runs over that support only.</li>
@@ -356,7 +357,7 @@ function toCanvas(re,im,n,mode,vmax){
 }
 
 // ---------------------------------------------------------------- figure primitives (canvas + svg)
-const FONT = "Helvetica, Arial, sans-serif";
+const FONT = "Arial, Helvetica, sans-serif";
 function runs(s){ const out=[]; let cur="", i=0; const push=(t,sh)=>{ if(t!=="") out.push({t,sh}); };
   while(i<s.length){ const ch=s[i];
     if(ch==="_"||ch==="^"){ push(cur,0); cur=""; const sh=ch==="_"?-1:1; i++; let t="";
@@ -427,9 +428,10 @@ function unitInfo(O){
 }
 function niceStep(x){ const p=Math.pow(10,Math.floor(Math.log10(x))), m=x/p; return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p; }
 function fmt(v){ if(Math.abs(v)<1e-9) return "0"; const a=Math.abs(v); const d = a>=100?0:a>=10?1:a>=1?2:3; return (+v.toFixed(d)).toString().replace("-","−"); }
-function ticks(E,U){ const R=E*U.f, st=niceStep(R/2.2), out=[]; for(let k=Math.ceil(-R/st-1e-9);k*st<=R+1e-9;k++) out.push({u:k*st/U.f, s:fmt(k*st)}); return out; }
+function ticks(E,U,span,fs){ const R=E*U.f, n=span?Math.max(3,Math.floor(span/(fs*3))):0, st=niceStep(n?2*R/(n-1):R/2.2), out=[]; for(let k=Math.ceil(-R/st-1e-9);k*st<=R+1e-9;k++) out.push({u:k*st/U.f, s:fmt(k*st)}); return out; }
 
-function colorbarItems(x,y,P,mode,vmax,label){
+function colorbarItems(x,y,P,mode,vmax,label,fs){
+  fs=fs||18;
   const items=[];
   if(mode==="clight"||mode==="cdark"){
     const n=120, re=new Float32Array(n*n), im=new Float32Array(n*n);
@@ -437,15 +439,15 @@ function colorbarItems(x,y,P,mode,vmax,label){
     for(let j=0;j<n;j++) for(let i=0;i<n;i++){ const X=(i+0.5)/n*2-1, Y=1-(j+0.5)/n*2, r=Math.hypot(X,Y), k=4*(j*n+i);
       if(r>1){ id.data[k+3]=0; continue; } const c=colorOf(mode,X*vmax,Y*vmax,vmax); id.data[k]=c[0]; id.data[k+1]=c[1]; id.data[k+2]=c[2]; id.data[k+3]=255; }
     ctx.putImageData(id,0,0);
-    const D=Math.min(84,P*0.5), cx=x+D/2+16, cy=y+D/2+14;
+    const D=Math.min(84,P*0.5), cx=x+D/2+8, cy=y+D/2+fs+6;
     items.push({t:"img",src:cv,x:cx-D/2,y:cy-D/2,w:D,h:D});
     items.push({t:"circle",cx,cy,r:D/2,stroke:"#666",lw:0.6});
     items.push({t:"line",pts:[[cx-D/2-4,cy],[cx+D/2+4,cy]],stroke:"#999",lw:0.5});
     items.push({t:"line",pts:[[cx,cy-D/2-4],[cx,cy+D/2+4]],stroke:"#999",lw:0.5});
-    items.push({t:"text",s:"Re T",x:cx+D/2+6,y:cy,size:9.5,anchor:"start"});
-    items.push({t:"text",s:"Im T",x:cx,y:cy-D/2-9,size:9.5,anchor:"middle"});
-    items.push({t:"text",s:`rim: |T| = ${fmt(vmax)}`,x:cx,y:cy+D/2+12,size:9.5,anchor:"middle"});
-    return {items,w:D+60};
+    items.push({t:"text",s:"Re T",x:cx+D/2+6,y:cy,size:fs,anchor:"start"});
+    items.push({t:"text",s:"Im T",x:cx,y:cy-D/2-Math.round(fs*0.7),size:fs,anchor:"middle"});
+    items.push({t:"text",s:`rim: |T| = ${fmt(vmax)}`,x:cx,y:cy+D/2+Math.round(fs*0.9),size:fs,anchor:"middle"});
+    return {items,w:D+Math.round(fs*3.9)};
   }
   const H=P, bw=12, n=128, cv=document.createElement("canvas"); cv.width=1; cv.height=n; const ctx=cv.getContext("2d"), id=ctx.createImageData(1,n);
   let lo, hi;
@@ -457,38 +459,39 @@ function colorbarItems(x,y,P,mode,vmax,label){
   items.push({t:"img",src:cv,x,y,w:bw,h:H});
   items.push({t:"rect",x,y,w:bw,h:H,stroke:"#333",lw:0.8});
   const tv = mode==="arg"? [[-Math.PI,"−π"],[0,"0"],[Math.PI,"π"]] : [[lo,fmt(lo)],[(lo+hi)/2,fmt((lo+hi)/2)],[hi,fmt(hi)]];
-  for(const [v,s] of tv){ const py=y+(hi-v)/(hi-lo)*H; items.push({t:"line",pts:[[x+bw,py],[x+bw+3,py]],lw:0.8}); items.push({t:"text",s,x:x+bw+5,y:py,size:10}); }
-  items.push({t:"text",s:label,x:x+bw+46,y:y+H/2,size:11,anchor:"middle",rot:-90});
-  return {items,w:bw+56};
+  for(const [v,s] of tv){ const py=y+(hi-v)/(hi-lo)*H; items.push({t:"line",pts:[[x+bw,py],[x+bw+3,py]],lw:0.8}); items.push({t:"text",s,x:x+bw+5,y:py,size:fs}); }
+  items.push({t:"text",s:label,x:x+bw+Math.round(fs*3.6),y:y+H/2,size:fs,anchor:"middle",rot:-90});
+  return {items,w:bw+Math.round(fs*4.6)};
 }
 function modeLabel(mode){ return {re:"Re T",im:"Im T",abs:"|T|",arg:"arg T"}[mode]||"T"; }
 
 // grid of image panels
 function panelFig(list,o){
   const P=o.P, n=Math.max(1,list.length), cols=Math.max(1,Math.min(n,o.cols)), rows=Math.ceil(n/cols);
-  const L=56, gx=20, titleH=20, bottom=40, top=4, U=o.U, E=o.E;
+  const fs=o.fs||18, gx=Math.round(fs*1.8), titleH=Math.round(fs*1.8), bottom=Math.round(fs*2.7), top=4, U=o.U, E=o.E;
+  const tks=ticks(E,U,P,fs); mctx.font=`${fs}px ${FONT}`;
+  const tkw=Math.max(...tks.map(t=>mctx.measureText(t.s).width)), L=Math.round(6+tkw+fs*1.25);
   const items=[], hits=[], rowH=titleH+P+bottom;
-  const cbx = L+cols*P+(cols-1)*gx+22;
-  const tks=ticks(E,U);
+  const cbx = L+cols*P+(cols-1)*gx+Math.round(fs*1.2);
   list.forEach((p,idx)=>{
     const r=Math.floor(idx/cols), ci=idx%cols, x=L+ci*(P+gx), y=top+r*rowH+titleH;
     const X=u=>x+(u+E)/(2*E)*P, Y=v=>y+(E-v)/(2*E)*P, clip=[x,y,P,P];
-    items.push({t:"text",s:p.title,x:x+P/2,y:y-10,size:12,anchor:"middle"});
+    items.push({t:"text",s:p.title,x:x+P/2,y:y-Math.round(fs*0.85),size:fs,anchor:"middle"});
     items.push({t:"img",src:p.img,x,y,w:P,h:P,smooth:p.smooth});
     for(const c of (p.circles||[])){
       items.push({t:"circle",cx:X(c.x),cy:Y(c.y),r:c.r/(2*E)*P,stroke:o.ovc,lw:c.lw||1,dash:c.dash,clip});
-      if(c.label && o.labels && Math.hypot(c.x,c.y)>0.12){ const lx=X(c.x), ly=Y(c.y); if(lx>x+8&&lx<x+P-8&&ly>y+8&&ly<y+P-8) items.push({t:"text",s:c.label,x:lx,y:ly,size:10,anchor:"middle",color:o.ovt,clip}); }
+      if(c.label && o.labels && Math.hypot(c.x,c.y)>0.12){ const lx=X(c.x), ly=Y(c.y); if(lx>x+8&&lx<x+P-8&&ly>y+8&&ly<y+P-8) items.push({t:"text",s:c.label,x:lx,y:ly,size:Math.round(fs*0.8),anchor:"middle",color:o.ovt,clip}); }
     }
     items.push({t:"rect",x,y,w:P,h:P,stroke:"#333",lw:0.8});
     for(const tk of tks){ const px=X(tk.u), py=Y(tk.u);
-      items.push({t:"line",pts:[[px,y+P],[px,y+P+4]],lw:0.8}); items.push({t:"text",s:tk.s,x:px,y:y+P+12,size:10,anchor:"middle"});
-      items.push({t:"line",pts:[[x-4,py],[x,py]],lw:0.8}); if(ci===0) items.push({t:"text",s:tk.s,x:x-6,y:py,size:10,anchor:"end"}); }
-    items.push({t:"text",s:`${o.xlab} (${U.lab})`,x:x+P/2,y:y+P+28,size:11,anchor:"middle"});
-    if(ci===0) items.push({t:"text",s:`${o.ylab} (${U.lab})`,x:x-40,y:y+P/2,size:11,anchor:"middle",rot:-90});
+      items.push({t:"line",pts:[[px,y+P],[px,y+P+4]],lw:0.8}); items.push({t:"text",s:tk.s,x:px,y:y+P+4+Math.round(fs*0.7),size:fs,anchor:"middle"});
+      items.push({t:"line",pts:[[x-4,py],[x,py]],lw:0.8}); if(ci===0) items.push({t:"text",s:tk.s,x:x-6,y:py,size:fs,anchor:"end"}); }
+    items.push({t:"text",s:`${o.xlab} (${U.lab})`,x:x+P/2,y:y+P+Math.round(fs*1.9),size:fs,anchor:"middle"});
+    if(ci===0) items.push({t:"text",s:`${o.ylab} (${U.lab})`,x:x-6-tkw-Math.round(fs*0.65),y:y+P/2,size:fs,anchor:"middle",rot:-90});
     hits.push({x,y,w:P,h:P,E,idx});
   });
   let w=cbx;
-  if(o.cbar){ const cb=colorbarItems(cbx,top+titleH,P,o.cbar.mode,o.cbar.vmax,o.cbar.label); items.push(...cb.items); w=cbx+cb.w+6; }
+  if(o.cbar){ const cb=colorbarItems(cbx,top+titleH,P,o.cbar.mode,o.cbar.vmax,o.cbar.label,fs); items.push(...cb.items); w=cbx+cb.w+6; }
   else w=cbx-10;
   if(!list.length) items.push({t:"text",s:"(empty series)",x:L+P/2,y:top+titleH+P/2,size:12,anchor:"middle",color:"#888"});
   return {w:Math.ceil(w),h:Math.ceil(top+rows*rowH),items,hits};
@@ -628,12 +631,21 @@ function workerURL(){
 S.workers=[];
 function stopWorkers(){ for(const w of S.workers){ try{ w.terminate(); }catch(e){} } S.workers=[]; }
 
+// Runtime estimate: cost scales as (bright-field pixels) x (Q samples per K_max)^2, split over the workers.
+// RATE0 (s per unit of work per worker) was timed on a 2-core sandbox; after any run longer than a few seconds it is replaced by this machine's own rate.
+const RATE0=1.15e-7;
+function workerCount(NK){ return Math.max(1,Math.min(8,(navigator.hardwareConcurrency||4)-1,Math.ceil(NK/2000))); }
+function estimate(M){ const Mq=Math.min(M,64), NK=Math.PI*M*M, nW=(typeof Worker==="undefined")?1:workerCount(NK);
+  return {sec:(S.rate||RATE0)*NK*Mq*Mq/nW, nW}; }
+function fmtSec(s){ return s<1?"<1 s": s<90? Math.round(s)+" s" : s<5400? (s/60).toFixed(1)+" min" : (s/3600).toFixed(1)+" h"; }
+function showEst(){ const e=estimate(+$("M").value), el=$("estM");
+  el.textContent=`time: ${fmtSec(e.sec)} on ${e.nW} worker${e.nW>1?"s":""}${S.rate?" (this machine)":""}`; el.className=e.sec>20?"hint warn":"hint"; }
 async function computeCombined(){
   stopWorkers();
   const token=++S.combToken, O=S.O, M=+$("M").value, inner=Math.max(0,Math.min(0.99,+$("inner").value||0)), bfR=Math.max(0.01,Math.min(1,+$("bfR").value||0.3));
   // K grid: M pixels per Kmax. Q grid: Mq = min(M,64) samples per Kmax (stride st on the K grid)
   const Mq=Math.min(M,64), st=M/Mq, Lq=Math.ceil(2*Mq+1), Sq=2*Lq+1, W=2*M+1, NQ=(Lq+1)*Sq;
-  $("cstat").textContent="Computing combined transfer…"; $("cprog").style.width="0%";
+  $("cstat").textContent="Computing combined transfer… time: "+fmtSec(estimate(M).sec); $("cprog").style.width="0%";
   await new Promise(r=>setTimeout(r,0)); if(token!==S.combToken) return;
   const Er=new Float32Array(W*W), Ei=new Float32Array(W*W), Af=new Uint8Array(W*W), R2=new Float32Array(W*W);
   for(let j=-M;j<=M;j++){ const y=j/M; for(let i=-M;i<=M;i++){ const x=i/M; if(x*x+y*y>1+1e-9) continue; const g=(j+M)*W+(i+M); Af[g]=1; R2[g]=x*x+y*y;
@@ -647,12 +659,12 @@ async function computeCombined(){
   const Qes=new Float64Array(NQ);
   for(let qj=0;qj<=Lq;qj++) for(let qi=-Lq;qi<=Lq;qi++){ const qa=Math.hypot(qi,qj)/Mq; Qes[qj*Sq+qi+Lq]=O.envc?Math.exp(-O.envc*qa*qa):1; }
   const P={M,st,Lq,Mq,fsg:O.fsg,Er,Ei,R2,Af,Ki,Kj,Gx,Gy,Kf,Qes};
-  const acc=newAcc(NQ);
+  const acc=newAcc(NQ), tStart=performance.now();
   let done=0; const prog=()=>{ $("cprog").style.width=(100*done/NK).toFixed(1)+"%"; };
   let usedWorkers=0;
   try{
     if(typeof Worker==="undefined") throw 0;
-    const nW=Math.max(1,Math.min(8,(navigator.hardwareConcurrency||4)-1, Math.ceil(NK/2000)));
+    const nW=workerCount(NK);
     const url=workerURL(), parts=[];
     for(let w=0;w<nW;w++) parts.push([Math.floor(NK*w/nW), Math.floor(NK*(w+1)/nW)]);
     const counts=new Array(nW).fill(0);
@@ -673,6 +685,9 @@ async function computeCombined(){
       await new Promise(r=>setTimeout(r,0)); if(token!==S.combToken) return; }
   }
   S.workers=[];
+  const el=(performance.now()-tStart)/1000;
+  if(NK*Mq*Mq>2e7) S.rate=el*Math.max(1,usedWorkers)/(NK*Mq*Mq);
+  showEst();
   const mk=()=>({bf:new Float32Array(Sq*Sq),bfRe:new Float32Array(Sq*Sq),abf:new Float32Array(Sq*Sq),tc:new Float32Array(Sq*Sq),com:new Float32Array(Sq*Sq),pm:new Float32Array(Sq*Sq),sl:new Float32Array(Sq*Sq),ssb:new Float32Array(Sq*Sq)});
   const outs={flat:mk(), filt:mk(), ss:mk()};
   const nABF=Math.sqrt(NK*Math.max(1,Nann)), nBF=Math.sqrt(NK*Math.max(1,Nbf)), nCOM=Math.sqrt(NK*sumKx2);
@@ -695,7 +710,7 @@ async function computeCombined(){
   $("cprog").style.width="100%";
   S.comb={outs,out:outs[$("noise").value]||outs.flat,Sq,Lq,M:Mq,MK:M,NK,bfR,Nbf,inner};
   const ph = 2*S.maxGrad/M;
-  $("cstat").innerHTML = `N = ${NK.toLocaleString()} bright-field pixels (${M} px/K<sub>max</sub>), Q sampled at ${Mq} per K<sub>max</sub>${usedWorkers?`, ${usedWorkers} parallel workers`:""}, ${O.dA>0?`focal spread ${(O.dA/10).toFixed(1)} nm rms (exact Gaussian average)`:"coherent"}.` +
+  $("cstat").innerHTML = `N = ${NK.toLocaleString()} bright-field pixels (${M} px/K<sub>max</sub>), Q sampled at ${Mq} per K<sub>max</sub>${usedWorkers?`, ${usedWorkers} parallel workers`:""}, ${O.dA>0?`focal spread ${(O.dA/10).toFixed(1)} nm rms (exact Gaussian average)`:"coherent"}, computed in ${el.toFixed(el<10?1:0)} s.` +
     (ph>Math.PI/2? ` <span class="warn">Phase changes by ${ph.toFixed(1)} rad between pixels at the disk edge. Increase the K-sampling for accurate sums.</span>`:"");
   drawCombined();
 }
@@ -743,25 +758,23 @@ function updateCtlVis(){
 }
 function plotFig(pr,U,opt){
   opt=opt||{}; const val=opt.val||((c,i)=>pr.y[c.key][i]);
-  const W=560, Hh=opt.H||330, L=58, R=16, T=14, B=46, pw=W-L-R, ph=Hh-T-B, items=[];
+  const PF=18, W=600, Hh=opt.H||380, L=76, R=18, T=16, B=54, pw=W-L-R, ph=Hh-T-B, items=[];
   const on=CURVES.filter(c=>c.on);
   let ymin=0, ymax=opt.ymaxMin||0.5; for(const c of on) pr.x.forEach((_,i)=>{ const v=val(c,i); if(v<ymin) ymin=v; if(v>ymax) ymax=v; });
   const st=niceStep((ymax-ymin)/5); ymax=Math.ceil(ymax/st-1e-9)*st; ymin=Math.floor(ymin/st+1e-9)*st;
   const xmax=2.05, X=q=>L+q/xmax*pw, Y=v=>T+(ymax-v)/(ymax-ymin)*ph;
-  for(let v=ymin; v<=ymax+1e-9; v+=st){ items.push({t:"line",pts:[[L,Y(v)],[L+pw,Y(v)]],stroke:Math.abs(v)<1e-9?"#9a9994":"#e6e5e0",lw:Math.abs(v)<1e-9?0.9:0.7}); items.push({t:"text",s:fmt(v),x:L-6,y:Y(v),size:10,anchor:"end",color:"#444"}); }
-  for(const tk of ticks(xmax,U)){ if(tk.u<-1e-9) continue; const px=X(tk.u); items.push({t:"line",pts:[[px,T+ph],[px,T+ph+4]],lw:0.8,stroke:"#444"}); items.push({t:"text",s:tk.s,x:px,y:T+ph+13,size:10,anchor:"middle",color:"#444"}); }
-  for(const qv of [1,2]){ items.push({t:"line",pts:[[X(qv),T],[X(qv),T+ph]],stroke:"#cfcec8",lw:0.7,dash:[3,3]}); }
-  items.push({t:"line",pts:[[L,T+ph],[L+pw,T+ph]],stroke:"#444",lw:0.8});
-  items.push({t:"line",pts:[[L,T],[L,T+ph]],stroke:"#444",lw:0.8});
-  items.push({t:"text",s:`|Q_p| (${U.lab})`+($("prof").value==="radial"?", radial average":`, along ${fmt(+$("pang").value||0)}°`),x:L+pw/2,y:Hh-12,size:11,anchor:"middle"});
-  items.push({t:"text",s:opt.ylab||"NN-CTF η(Q_p)",x:16,y:T+ph/2,size:11,anchor:"middle",rot:-90});
+  for(let v=ymin; v<=ymax+1e-9; v+=st){ if(Math.abs(v)<1e-9) items.push({t:"line",pts:[[L,Y(v)],[L+pw,Y(v)]],stroke:"#9a9994",lw:0.9}); items.push({t:"line",pts:[[L-4,Y(v)],[L,Y(v)]],lw:0.8,stroke:"#444"}); items.push({t:"text",s:fmt(v),x:L-8,y:Y(v),size:PF,anchor:"end",color:"#444"}); }
+  for(const tk of ticks(xmax,U)){ if(tk.u<-1e-9) continue; const px=X(tk.u); items.push({t:"line",pts:[[px,T+ph],[px,T+ph+4]],lw:0.8,stroke:"#444"}); items.push({t:"text",s:tk.s,x:px,y:T+ph+17,size:PF,anchor:"middle",color:"#444"}); }
+  items.push({t:"text",s:`|Q_p| (${U.lab})`+($("prof").value==="radial"?", radial average":`, along ${fmt(+$("pang").value||0)}°`),x:L+pw/2,y:T+ph+38,size:PF,anchor:"middle"});
+  items.push({t:"text",s:opt.ylab||"NN-CTF η(Q_p)",x:14,y:T+ph/2,size:PF,anchor:"middle",rot:-90});
   const clip=[L,T-2,pw,ph+4];
   for(const c of on){ const pts=pr.x.map((q,i)=>[X(q),Y(val(c,i))]); items.push({t:"line",pts,stroke:c.color,lw:c.lw||2,dash:c.dash,clip}); }
+  items.push({t:"rect",x:L,y:T,w:pw,h:ph,stroke:"#444",lw:0.8});   // full bounding box
   // legend inside plot, top-right
   const nm=c=>curveName(c,opt.name?opt.name(c):c.name);
-  mctx.font=`10px ${FONT}`; const tw=Math.max(40,...on.map(c=>mctx.measureText(nm(c).replace(/[_^{}]/g,"")).width));
-  const lw=tw+34, lx=L+pw-lw+4, ly=T+8; items.push({t:"rect",x:lx-6,y:ly-8,w:lw,h:on.length*15+6,fill:"rgba(255,255,255,0.88)"});
-  on.forEach((c,i)=>{ const yy=ly+i*15; items.push({t:"line",pts:[[lx,yy],[lx+20,yy]],stroke:c.color,lw:c.lw||2,dash:c.dash}); items.push({t:"text",s:nm(c),x:lx+26,y:yy,size:10}); });
+  mctx.font=`${PF}px ${FONT}`; const tw=Math.max(40,...on.map(c=>mctx.measureText(nm(c).replace(/[_^{}]/g,"")).width));
+  const lw=tw+38, lx=L+pw-lw+4, ly=T+16; items.push({t:"rect",x:lx-6,y:ly-12,w:lw,h:on.length*24+6,fill:"rgba(255,255,255,0.88)"});
+  on.forEach((c,i)=>{ const yy=ly+i*24; items.push({t:"line",pts:[[lx,yy],[lx+20,yy]],stroke:c.color,lw:c.lw||2,dash:c.dash}); items.push({t:"text",s:nm(c),x:lx+26,y:yy,size:PF}); });
   return {w:W,h:Hh,items,val,plot:{L,T,pw,ph,xmax,ymin,ymax,X,Y}};
 }
 function drawCombined(){
@@ -966,7 +979,8 @@ physIds.forEach(id=>$(id).addEventListener("input",()=>schedule(false)));
 ["cmap","prof","pang","cscale","noise"].forEach(id=>$(id).addEventListener("input",()=>{ updateCtlVis(); drawCombined(); }));
 $("qclear").onclick=()=>{ $("qlist").value=""; schedule(true); };
 $("kclear").onclick=()=>{ $("klist").value=""; schedule(true); };
-buildToggles(); updateCtlVis();
+$("M").addEventListener("input",showEst);
+buildToggles(); updateCtlVis(); showEst();
 computeRows(); computeCombined();
 </script>
 </body>
